@@ -1,0 +1,12 @@
+target/
+.idea/
+*.iml
+dependency-reduced-pom.xml
+.mvn/
+*.class
+.DS_Store
+.vscode/
+build/
+out/
+*.log
+
