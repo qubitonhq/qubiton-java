@@ -344,7 +344,11 @@ public final class Risk {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static final class EntityRiskRequest {
         @JsonProperty("companyName") private String companyName;
-        @JsonProperty("countryOfIncorporation") private String countryOfIncorporation;
+        // Wire field is "CountryOfIncorporation" (PascalCase) — pinned by
+        // [JsonPropertyName("CountryOfIncorporation")] on the canonical API DTO,
+        // which overrides the global camelCase naming policy. The server is
+        // case-sensitive here, so the lowercase alias is silently dropped.
+        @JsonProperty("CountryOfIncorporation") private String countryOfIncorporation;
         @JsonProperty("category") private String category;
         @JsonProperty("url") private String url;
         @JsonProperty("businessEntityType") private String businessEntityType;
