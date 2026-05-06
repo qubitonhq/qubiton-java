@@ -1,5 +1,6 @@
 package com.qubiton.sdk.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -10,11 +11,22 @@ import java.util.List;
 public final class Esg {
     private Esg() {}
 
+    /**
+     * Request shape for {@code lookupESGScore}.
+     *
+     * <p>The body sent on the wire contains only {@code companyName}. {@code country} and
+     * {@code domain} are bound on the server as {@code [FromQuery]} parameters on
+     * ESGController — the SDK serialises them into the URL query string and excludes
+     * them from the JSON body via {@code @JsonIgnore}. Sending them in the body would
+     * silently no-op.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static final class ESGRequest {
         @JsonProperty("companyName") private String companyName;
-        @JsonProperty("country") private String country;
-        @JsonProperty("domain") private String domain;
+        /** Sent as URL query parameter {@code ?country=…}, NOT body. */
+        @JsonIgnore private String country;
+        /** Sent as URL query parameter {@code &domain=…}, NOT body. */
+        @JsonIgnore private String domain;
 
         public String getCompanyName() { return companyName; }
         public ESGRequest setCompanyName(String v) { this.companyName = v; return this; }

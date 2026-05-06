@@ -1008,10 +1008,29 @@ public final class QubitOnClient implements QubitOnApi, Closeable {
     }
 
     @Override public Esg.ESGResponse lookupESGScore(Esg.ESGRequest r) {
-        return executeSync("POST", "/api/esg/Scores", r, Esg.ESGResponse.class);
+        return executeSync("POST", esgPath(r), r, Esg.ESGResponse.class);
     }
     @Override public CompletableFuture<Esg.ESGResponse> lookupESGScoreAsync(Esg.ESGRequest r) {
-        return executeAsync("POST", "/api/esg/Scores", r, Esg.ESGResponse.class);
+        return executeAsync("POST", esgPath(r), r, Esg.ESGResponse.class);
+    }
+
+    /**
+     * Build the ESG endpoint path with country and domain as query-string
+     * parameters. Server binds them as {@code [FromQuery]} on ESGController,
+     * not body — they are {@code @JsonIgnore} on {@link Esg.ESGRequest} so
+     * Jackson naturally omits them from the marshalled body.
+     */
+    private static String esgPath(Esg.ESGRequest r) {
+        if (r == null) return "/api/esg/Scores";
+        StringBuilder qs = new StringBuilder();
+        if (r.getCountry() != null && !r.getCountry().isEmpty()) {
+            qs.append("country=").append(java.net.URLEncoder.encode(r.getCountry(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        if (r.getDomain() != null && !r.getDomain().isEmpty()) {
+            if (qs.length() > 0) qs.append('&');
+            qs.append("domain=").append(java.net.URLEncoder.encode(r.getDomain(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return qs.length() == 0 ? "/api/esg/Scores" : "/api/esg/Scores?" + qs;
     }
 
     @Override public Security.DomainSecurityResponse domainSecurityReport(Security.DomainSecurityRequest r) {
