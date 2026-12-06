@@ -1,5 +1,7 @@
 # QubitOn API — Java SDK
 
+> **apex Data brand name.** `com.apexanalytix:apexanalytix-sdk` is the apex Data Maven coordinate of this same SDK: the same code, built at the same version. Only the Maven coordinates differ; the Java packages stay the same.
+
 Java client for the [QubitOn API](https://www.qubiton.com) by QubitOn. Validates addresses, tax IDs, and bank accounts; looks up business registrations; screens for sanctions, PEPs, and disqualified directors; and exposes 40+ enrichment endpoints across 250+ countries.
 
 ## Installation

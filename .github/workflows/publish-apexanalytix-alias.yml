@@ -1,0 +1,73 @@
+name: Publish apex Data alias (com.apexanalytix:apexanalytix-sdk)
+
+# apex Data brand alias of this SDK on Maven Central. Builds this same
+# project at the tag's version with groupId com.apexanalytix and artifactId
+# apexanalytix-sdk, signs it and uploads it to the Central Portal with the
+# existing `release` profile (autoPublish is false, so the deployment waits
+# for a manual "Publish" in the Central Portal). Java packages and code stay
+# the same. Publishes nothing until all four secrets below exist.
+#
+# Triggers: push of a v* tag (e.g. v0.1.0), or a manual run.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-apexanalytix-alias:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check alias secrets
+        id: gate
+        env:
+          CENTRAL_USER: ${{ secrets.MAVEN_CENTRAL_USERNAME_APEXANALYTIX }}
+          CENTRAL_PASS: ${{ secrets.MAVEN_CENTRAL_PASSWORD_APEXANALYTIX }}
+          GPG_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY_APEXANALYTIX }}
+          GPG_PASS: ${{ secrets.MAVEN_GPG_PASSPHRASE_APEXANALYTIX }}
+        run: |
+          if [ -n "$CENTRAL_USER" ] && [ -n "$CENTRAL_PASS" ] && [ -n "$GPG_KEY" ] && [ -n "$GPG_PASS" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Maven Central alias secrets are not all set: alias publish skipped"
+          fi
+
+      - uses: actions/checkout@v6
+        if: steps.gate.outputs.enabled == 'true'
+
+      - name: Set up Java with Central credentials and GPG key
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          server-id: central
+          server-username: MAVEN_CENTRAL_USERNAME
+          server-password: MAVEN_CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY_APEXANALYTIX }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+      - name: Set alias coordinates and version
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          # Only the project's own coordinates (the first groupId/artifactId in the pom).
+          sed -i '0,/<groupId>com.qubiton<\/groupId>/s//<groupId>com.apexanalytix<\/groupId>/' pom.xml
+          sed -i '0,/<artifactId>qubiton-sdk<\/artifactId>/s//<artifactId>apexanalytix-sdk<\/artifactId>/' pom.xml
+          grep -q '<groupId>com.apexanalytix</groupId>' pom.xml
+          grep -q '<artifactId>apexanalytix-sdk</artifactId>' pom.xml
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            mvn -B -q versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+          fi
+
+      - name: Deploy to the Central Portal
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME_APEXANALYTIX }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD_APEXANALYTIX }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE_APEXANALYTIX }}
+        run: mvn -B -P release deploy
